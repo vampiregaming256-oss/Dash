@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>NIFTY 50 Options Desk · Kite</title>
+<link rel="stylesheet" href="/static/style.css">
+<script src="/static/vendor/chart.umd.min.js"></script>
+<script src="/static/vendor/lightweight-charts.standalone.production.js"></script>
+</head><body>
+<header>
+ <div class="hd">
+  <div class="brand"><div class="logo"><i></i></div><div>NIFTY 50 Options Desk<div class="m" style="font-size:10.5px;font-weight:500">Zerodha Kite Connect</div></div></div>
+  <div class="chips" id="chips"></div>
+  <div class="stat"><span class="badge" id="mode">-</span><span class="dot" id="dot"></span><span id="clock" class="num">connecting…</span></div>
+ </div>
+ <nav id="nav">
+  <a data-t="ov" class="on">Overview</a><a data-t="oc">Option Chain</a><a data-t="gk">Greeks &amp; IV</a><a data-t="of">Order Flow</a>
+  <a data-t="fu">Futures</a><a data-t="br">Breadth</a><a data-t="sg">Trade Signals <span class="cnt" id="nsig" hidden></span></a><a data-t="tm">Live Trades <span class="cnt" id="ntr" hidden></span></a>
+ </nav>
+</header>
+<div class="banner" id="banner"></div>
+
+<main>
+<!-- ============ OVERVIEW ============ -->
+<section class="tab on" id="ov">
+ <div class="grid ov">
+  <div class="card">
+   <h3>Price chart <span class="r row">
+    <span class="seg" id="src"><button data-v="fut" class="on">FUT</button><button data-v="spot">SPOT</button></span>
+    <span class="seg" id="tfs"><button data-v="1">1m</button><button data-v="3">3m</button><button data-v="5" class="on">5m</button><button data-v="15">15m</button><button data-v="60">1h</button><button data-v="D">1D</button></span></span></h3>
+   <div id="pc" class="ch l"></div>
+   <div class="legend" style="margin-top:6px"><span><i style="background:#f0a020"></i>VWAP</span><span><i style="background:#338ced"></i>EMA 9</span><span><i style="background:#9887ef"></i>EMA 21</span><span>▲ call signal ▼ put signal</span></div>
+  </div>
+  <div class="grid">
+   <div class="card"><h3>Signal engine <span class="r m" id="ovbias"></span></h3>
+    <div class="gauge"><svg viewBox="0 0 300 170">
+      <defs><linearGradient id="gg" x1="0" x2="1"><stop offset="0" stop-color="#e76624"/><stop offset=".5" stop-color="#55606f"/><stop offset="1" stop-color="#338ced"/></linearGradient></defs>
+      <path d="M30 150 A120 120 0 0 1 270 150" fill="none" stroke="#1b2536" stroke-width="22" stroke-linecap="round"/>
+      <path d="M30 150 A120 120 0 0 1 270 150" fill="none" stroke="url(#gg)" stroke-width="22" stroke-linecap="round" opacity=".9"/>
+      <g id="ticks"></g>
+      <g class="needle" id="needle"><path d="M147 150 L150 42 L153 150 Z" fill="#fff"/><circle cx="150" cy="150" r="9" fill="#fff"/><circle cx="150" cy="150" r="4" fill="#0a0e15"/></g>
+      <text x="22" y="168" fill="#e76624" font-size="11" font-weight="700">PUT</text><text x="256" y="168" fill="#338ced" font-size="11" font-weight="700">CALL</text>
+     </svg></div><div class="gv"><b class="num" id="gscore">0</b><span class="m">composite score (−100 put … +100 call)</span></div>
+    <div class="verdict" id="verdict">WAIT</div>
+    <div class="row" style="justify-content:space-around;margin-top:12px">
+     <div style="text-align:center"><div class="ring" id="rce" style="--c:var(--ce)"><i>0%</i></div><div class="m" style="margin-top:4px">Call readiness</div></div>
+     <div style="text-align:center"><div class="ring" id="rpe" style="--c:var(--pe)"><i>0%</i></div><div class="m" style="margin-top:4px">Put readiness</div></div>
+    </div>
+   </div>
+   <div class="grid g2" id="ovk"></div>
+  </div>
+ </div>
+ <div class="grid g4" style="margin-top:12px">
+  <div class="card"><h3>Futures CVD <span class="r m" id="ovcvd"></span></h3><div class="ch s"><canvas id="c_ovcvd"></canvas></div></div>
+  <div class="card"><h3>Put-call ratio <span class="r m" id="ovpcr"></span></h3><div class="ch s"><canvas id="c_ovpcr"></canvas></div></div>
+  <div class="card"><h3>Advance / decline <span class="r m" id="ovad"></span></h3><div class="ch s"><canvas id="c_ovad"></canvas></div></div>
+  <div class="card"><h3>ATM IV vs VIX <span class="r m" id="oviv"></span></h3><div class="ch s"><canvas id="c_oviv"></canvas></div></div>
+ </div>
+</section>
+
+<!-- ============ OPTION CHAIN ============ -->
+<section class="tab" id="oc">
+ <div class="card" style="margin-bottom:12px"><div class="row">
+  <label class="m">Expiry <select id="exp"></select></label>
+  <label class="m">Strikes <span class="seg" id="wd"><button data-v="8">±8</button><button data-v="12" class="on">±12</button><button data-v="20">±20</button></span></label>
+  <span class="sp"></span><span class="m" id="ocinfo"></span></div></div>
+ <div class="grid g6" id="ock" style="margin-bottom:12px"></div>
+ <div class="card"><h3>Option chain <span class="r m">Click an LTP to open a paper BUY · LB long build-up · SB short build-up · SC short covering · LU long unwinding</span></h3>
+  <div class="tw" style="max-height:600px"><table id="chain"></table></div></div>
+ <div class="grid g2" style="margin-top:12px">
+  <div class="card"><h3>Open interest by strike <span class="r legend"><span><i style="background:var(--ce)"></i>Calls</span><span><i style="background:var(--pe)"></i>Puts</span></span></h3><div class="ch"><canvas id="c_oi"></canvas></div></div>
+  <div class="card"><h3>Change in OI by strike <span class="r legend"><span><i style="background:var(--ce)"></i>Calls</span><span><i style="background:var(--pe)"></i>Puts</span></span></h3><div class="ch"><canvas id="c_coi"></canvas></div></div>
+ </div>
+ <div class="grid g2" style="margin-top:12px">
+  <div class="card"><h3>Volume by strike <span class="r legend"><span><i style="background:var(--ce)"></i>Calls</span><span><i style="background:var(--pe)"></i>Puts</span></span></h3><div class="ch"><canvas id="c_vol"></canvas></div></div>
+  <div class="card"><h3>Total OI through the day <span class="r legend"><span><i style="background:var(--ce)"></i>Calls</span><span><i style="background:var(--pe)"></i>Puts</span></span></h3><div class="ch"><canvas id="c_oit"></canvas></div></div>
+ </div>
+</section>
+
+<!-- ============ GREEKS & IV ============ -->
+<section class="tab" id="gk">
+ <div class="grid g6" id="gkk" style="margin-bottom:12px"></div>
+ <div class="card"><h3>Greeks around the money <span class="r m">Buyer-friendly in green: delta 0.40–0.65, theta burn under 12 %/day, spread under 2 %</span></h3><div class="tw"><table id="gtab"></table></div></div>
+ <div class="grid g2" style="margin-top:12px">
+  <div class="card"><h3>IV smile <span class="r legend"><span><i style="background:var(--ce)"></i>Call IV</span><span><i style="background:var(--pe)"></i>Put IV</span></span></h3><div class="ch"><canvas id="c_smile"></canvas></div></div>
+  <div class="card"><h3>ATM IV, call IV, put IV and India VIX through the day</h3><div class="ch"><canvas id="c_ivt"></canvas></div></div>
+  <div class="card"><h3>Gamma exposure by strike (dealer view, ₹ Cr per 1 % move)</h3><div class="ch"><canvas id="c_gex"></canvas></div></div>
+  <div class="card"><h3>ATM straddle premium through the day</h3><div class="ch"><canvas id="c_str"></canvas></div></div>
+ </div>
+</section>
+
+<!-- ============ ORDER FLOW ============ -->
+<section class="tab" id="of">
+ <div class="grid g3" style="margin-bottom:12px">
+  <div class="card"><h3>Futures aggressor split (session)</h3><div class="split" id="sp_f"></div><div class="note" id="sp_fn"></div></div>
+  <div class="card"><h3>Call aggressor split (session)</h3><div class="split" id="sp_c"></div><div class="note" id="sp_cn"></div></div>
+  <div class="card"><h3>Put aggressor split (session)</h3><div class="split" id="sp_p"></div><div class="note" id="sp_pn"></div></div>
+ </div>
+ <div class="grid g2">
+  <div class="card"><h3>Futures cumulative volume delta (lots)</h3><div class="ch"><canvas id="c_cvd"></canvas></div></div>
+  <div class="card"><h3>Futures volume delta per minute (lots)</h3><div class="ch"><canvas id="c_dlt"></canvas></div></div>
+  <div class="card"><h3>Option net aggressive buying (contracts, cumulative) <span class="r legend"><span><i style="background:var(--ce)"></i>Calls</span><span><i style="background:var(--pe)"></i>Puts</span></span></h3><div class="ch"><canvas id="c_onet"></canvas></div></div>
+  <div class="card"><h3>Total bid ÷ ask quantity, near the money <span class="r legend"><span><i style="background:var(--ce)"></i>Calls</span><span><i style="background:var(--pe)"></i>Puts</span><span><i style="background:#f0a020"></i>Futures</span></span></h3><div class="ch"><canvas id="c_bar"></canvas></div></div>
+ </div>
+ <div class="grid g2" style="margin-top:12px">
+  <div class="card"><h3>Futures market depth (lots) <span class="r m" id="dimb"></span></h3><div id="depth"></div></div>
+  <div class="card"><h3>Large trades tape <span class="r m">futures ≥ 40 lots · options ≥ 100 lots</span></h3><div class="tape" id="tape"></div></div>
+ </div>
+</section>
+
+<!-- ============ FUTURES ============ -->
+<section class="tab" id="fu">
+ <div class="grid g6" id="fuk" style="margin-bottom:12px"></div>
+ <div class="grid g2">
+  <div class="card"><h3>Futures price through the day</h3><div class="ch"><canvas id="c_fp"></canvas></div></div>
+  <div class="card"><h3>Futures open interest</h3><div class="ch"><canvas id="c_foi"></canvas></div></div>
+  <div class="card"><h3>Basis (futures minus spot, points)</h3><div class="ch"><canvas id="c_bas"></canvas></div></div>
+  <div class="card"><h3>Futures volume per minute (lots)</h3><div class="ch"><canvas id="c_fv"></canvas></div></div>
+ </div>
+</section>
+
+<!-- ============ BREADTH ============ -->
+<section class="tab" id="br">
+ <div class="grid g6" id="brk" style="margin-bottom:12px"></div>
+ <div class="grid g2">
+  <div class="card"><h3>Advancing vs declining stocks <span class="r legend"><span><i style="background:var(--up)"></i>Advancing</span><span><i style="background:var(--dn)"></i>Declining</span></span></h3><div class="ch"><canvas id="c_adl"></canvas></div></div>
+  <div class="card"><h3>Advance / decline ratio</h3><div class="ch"><canvas id="c_adr"></canvas></div></div>
+ </div>
+ <div class="card" style="margin-top:12px"><h3>NIFTY 50 heat map <span class="r m">tile size = index weight</span></h3><div class="heat" id="heat"></div></div>
+ <div class="grid g2" style="margin-top:12px"><div class="card"><h3>Top gainers</h3><div id="gain"></div></div><div class="card"><h3>Top losers</h3><div id="lose"></div></div></div>
+</section>
+
+<!-- ============ SIGNALS ============ -->
+<section class="tab" id="sg">
+ <div class="grid ov">
+  <div class="card"><h3>Composite score history <span class="r m" id="sgthr"></span></h3><div class="ch l" style="height:300px"><canvas id="c_score"></canvas></div></div>
+  <div class="card"><h3>Now</h3><div class="verdict" id="verdict2">WAIT</div><div id="sgnow" style="margin-top:10px"></div></div>
+ </div>
+ <div class="card" style="margin-top:12px"><h3>Score components <span class="r m">bar left = bearish (put), right = bullish (call); weight in brackets</span></h3><div id="comps"></div></div>
+ <div class="grid g2" style="margin-top:12px">
+  <div class="card"><h3><span class="ce">BUY CALL</span> checklist <span class="r" id="gce_s"></span></h3><div id="gce"></div></div>
+  <div class="card"><h3><span class="pe">BUY PUT</span> checklist <span class="r" id="gpe_s"></span></h3><div id="gpe"></div></div>
+ </div>
+ <div class="card" style="margin-top:12px"><h3>Signal log (today)</h3><div class="tw" style="max-height:420px"><table id="slog"></table></div></div>
+ <div class="card" style="margin-top:12px"><h3>Strategy settings <span class="r"><button class="pri" id="save">Save settings</button></span></h3><div class="form" id="form"></div>
+  <div class="note">Option buying only. A signal needs the score beyond the threshold for several checks in a row, trend and order flow agreeing, breadth not against, affordable IV, a liquid contract and free risk limits. Stops come from ATR translated through delta and gamma; target 1 books half and moves the stop to cost, then the stop trails.</div></div>
+</section>
+
+<!-- ============ TRADES ============ -->
+<section class="tab" id="tm">
+ <div class="grid g6" id="tmk" style="margin-bottom:12px"></div>
+ <div class="grid ov">
+  <div class="card"><h3>Open positions (paper) <span class="r m" id="tmo"></span></h3><div id="open"></div></div>
+  <div class="card"><h3>Equity curve (net of charges)</h3><div class="ch"><canvas id="c_eq"></canvas></div></div>
+ </div>
+ <div class="card" style="margin-top:12px"><h3>Closed trades</h3><div class="tw" style="max-height:420px"><table id="closed"></table></div></div>
+ <div class="card" style="margin-top:12px"><h3>Kite account: positions and orders <span class="r m" id="kpn"></span></h3><div class="grid g2"><div class="tw"><table id="kpos"></table></div><div class="tw"><table id="kord"></table></div></div></div>
+</section>
+</main>
+<div id="modal"><div class="box" id="mbox"></div></div>
+<div id="toast"></div>
+<script src="/static/app.js"></script>
+</body></html>
